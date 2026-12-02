@@ -717,7 +717,7 @@
         "games_logged": 16,
         "predicted_at_utc": "2026-11-24T20:52:01Z",
         "first_logged_kickoff_utc": "2026-11-26T01:00:00Z",
-        "graded": false
+        "graded": true
       }
     },
     "graded_weeks": [
@@ -728,91 +728,92 @@
       7,
       8,
       10,
-      11
+      11,
+      12
     ],
-    "games_graded": 103,
+    "games_graded": 119,
     "ties": 1,
     "score_mismatch_vs_latest_snapshot": 0,
-    "latest_snapshot": "schedules_2026_20261124T204910Z.parquet",
+    "latest_snapshot": "schedules_2026_20261202T014154Z.parquet",
     "bet_rule_mismatch_vs_logged": 0,
     "units_max_abs_diff_vs_graded": 4.9494963683116566e-11,
     "champion": {
-      "k": 63,
-      "n": 102,
-      "acc": 0.6176,
+      "k": 73,
+      "n": 118,
+      "acc": 0.6186,
       "wilson95": [
-        0.5207,
-        0.7061
+        0.5286,
+        0.7012
       ],
-      "brier": 0.2251,
-      "log_loss": 0.6377
+      "brier": 0.2206,
+      "log_loss": 0.6279
     },
     "home_baseline": {
-      "k": 51,
-      "n": 102,
+      "k": 59,
+      "n": 118,
       "acc": 0.5,
       "wilson95": [
-        0.4047,
-        0.5953
+        0.4112,
+        0.5888
       ]
     },
     "vegas_favorite": {
-      "k": 63,
-      "n": 102,
-      "acc": 0.6176,
+      "k": 74,
+      "n": 118,
+      "acc": 0.6271,
       "wilson95": [
-        0.5207,
-        0.7061
+        0.5372,
+        0.7091
       ]
     },
     "vegas_novig_implied": {
-      "brier": 0.2301,
-      "log_loss": 0.6498
+      "brier": 0.2257,
+      "log_loss": 0.6402
     },
     "disagree_with_vegas": {
-      "n": 16,
-      "model_right": 8,
+      "n": 19,
+      "model_right": 9,
       "wilson95": [
-        0.28,
-        0.72
+        0.2733,
+        0.6829
       ]
     },
     "bets": {
-      "n_bets": 66,
-      "pct_of_games": 0.6408,
-      "W": 32,
-      "L": 33,
+      "n_bets": 78,
+      "pct_of_games": 0.6555,
+      "W": 39,
+      "L": 38,
       "P": 1,
-      "win_rate": 0.4923,
+      "win_rate": 0.5065,
       "win_rate_wilson95": [
-        0.3746,
-        0.6108
+        0.3972,
+        0.6152
       ],
       "breakeven_at_minus110": 0.5238,
-      "breakeven_mean_implied_of_prices_taken": 0.4636,
-      "units": 6.98,
-      "roi_per_settled_bet": 0.1074,
-      "bets_against_model_pick": 27,
+      "breakeven_mean_implied_of_prices_taken": 0.4524,
+      "units": 12.49,
+      "roi_per_settled_bet": 0.1622,
+      "bets_against_model_pick": 34,
       "model_acc_on_bet_games": {
-        "k": 40,
-        "n": 65,
-        "acc": 0.6154,
+        "k": 46,
+        "n": 77,
+        "acc": 0.5974,
         "wilson95": [
-          0.4938,
-          0.724
+          0.4858,
+          0.6998
         ]
       },
       "model_acc_on_nobet_games": {
-        "k": 23,
-        "n": 37,
-        "acc": 0.6216,
+        "k": 27,
+        "n": 41,
+        "acc": 0.6585,
         "wilson95": [
-          0.461,
-          0.7594
+          0.5055,
+          0.7844
         ]
       },
-      "clv_measured_n": 20,
-      "clv_mean": -0.0011
+      "clv_measured_n": 30,
+      "clv_mean": 0.0016
     }
   },
   "sign_convention_examples": [

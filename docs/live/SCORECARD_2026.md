@@ -1,6 +1,6 @@
 # 2026 shadow-mode scorecard
 
-_Generated 2026-11-24T23:20:32Z from 8 graded week file(s): 3, 4, 5, 6, 7, 8, 10, 11. Paper trading only -- no real money.
+_Generated 2026-12-02T01:42:02Z from 9 graded week file(s): 3, 4, 5, 6, 7, 8, 10, 11, 12. Paper trading only -- no real money.
 Rules: `docs/PHASE10_PREREG.md`. Regenerated from the graded files; the logged predictions are never edited._
 
 ## How to read this
@@ -29,25 +29,25 @@ Rules: `docs/PHASE10_PREREG.md`. Regenerated from the graded files; the logged p
 - Ties are excluded from accuracy / log loss / Brier and are void (0 units) for bets. Pending games
   (no final score yet) are excluded everywhere and counted.
 
-Games logged: 103 (decided 102, tie 1, pending 0).
+Games logged: 119 (decided 118, tie 1, pending 0).
 
 ## Cumulative -- prediction quality
 
 | Predictor | n | Accuracy [95% CI] | Log loss [95% CI] | Brier [95% CI] |
 |---|---:|---|---|---|
-| Champion | 102 | 63/102 = 0.618 [0.521, 0.706] | 0.638 [0.571, 0.704] | 0.225 [0.195, 0.256] |
-| Challenger | 102 | 63/102 = 0.618 [0.521, 0.706] | 0.635 [0.577, 0.694] | 0.224 [0.196, 0.251] |
-| Home baseline | 102 | 51/102 = 0.500 [0.405, 0.595] | – | – |
-| Vegas favorite (prediction snapshot) | 102 | 63/102 = 0.618 [0.521, 0.706] | – | – |
-| Vegas implied (prediction snapshot) | 102 | – | 0.650 [0.578, 0.722] | 0.230 [0.198, 0.262] |
+| Champion | 118 | 73/118 = 0.619 [0.529, 0.701] | 0.628 [0.568, 0.688] | 0.221 [0.193, 0.248] |
+| Challenger | 118 | 73/118 = 0.619 [0.529, 0.701] | 0.627 [0.574, 0.680] | 0.219 [0.195, 0.244] |
+| Home baseline | 118 | 59/118 = 0.500 [0.411, 0.589] | – | – |
+| Vegas favorite (prediction snapshot) | 118 | 74/118 = 0.627 [0.537, 0.709] | – | – |
+| Vegas implied (prediction snapshot) | 118 | – | 0.640 [0.573, 0.707] | 0.226 [0.196, 0.256] |
 
 ## Paper bets (4-point rule, pre-registered)
 
 | Model | Bets (home) | W-L-Void (pending) | Units | ROI [95% CI] | Mean bet CLV [95% CI] (n, excluded) | One-sided p (CLV>0) | Line move -> model [95% CI] (n) |
 |---|---:|---|---:|---|---|---:|---|
-| Champion | 66 (41) | 32-33-1 (0) | +6.98 | 0.107 [-0.233, 0.448] | -0.0011 [-0.0103, 0.0082] (n=20, excl 46) | 0.5934 | 0.0006 [-0.0054, 0.0067] (n=38) |
-| Challenger | 63 (33) | 30-32-1 (0) | +11.58 | 0.187 [-0.190, 0.564] | -0.0054 [-0.0127, 0.0019] (n=21, excl 42) | 0.9314 | -0.0002 [-0.0063, 0.0058] (n=38) |
-| Official record (bet_status = official) | 66 (41) | 32-33-1 (0) | +6.98 | 0.107 [-0.233, 0.448] | -0.0011 [-0.0103, 0.0082] (n=20, excl 46) | 0.5934 | – |
+| Champion | 78 (48) | 39-38-1 (0) | +12.49 | 0.162 [-0.153, 0.477] | 0.0016 [-0.0112, 0.0145] (n=30, excl 48) | 0.3984 | 0.0045 [-0.0048, 0.0138] (n=52) |
+| Challenger | 79 (40) | 37-41-1 (0) | +13.10 | 0.168 [-0.163, 0.498] | 0.0027 [-0.0106, 0.0161] (n=35, excl 44) | 0.3394 | 0.0039 [-0.0055, 0.0132] (n=52) |
+| Official record (bet_status = official) | 78 (48) | 39-38-1 (0) | +12.49 | 0.162 [-0.153, 0.477] | 0.0016 [-0.0112, 0.0145] (n=30, excl 48) | 0.3984 | – |
 
 `Bets (home)` shows how many bets were on the home side: both models carry the known home-win bias (Phase 8 negative calibration intercepts), so a home-heavy bet mix is expected.
 
@@ -59,12 +59,12 @@ Edge = model probability minus vig-free implied probability for the side bet, at
 
 | Model | Tier (edge) | Bets | W-L (void, pending) | Units | ROI [95% CI] | Mean bet CLV [95% CI] (n) | Sample |
 |---|---|---:|---|---:|---|---|---|
-| champion | Non-starred [0.04, 0.11) | 45 | 20-24 (1, 0) | -1.15 | -0.026 [-0.441, 0.389] | 0.0002 [-0.0121, 0.0125] (n=14) |  |
-| champion | ★ [0.11, 0.16) | 12 | 6-6 (0, 0) | +0.22 | 0.018 [-0.688, 0.724] | -0.0193 [-0.0201, -0.0185] (n=3) | small sample (n<30) |
-| champion | ★★ [0.16+) | 9 | 6-3 (0, 0) | +7.91 | 0.879 [-0.360, 2.119] | 0.0112 [-0.0009, 0.0234] (n=3) | small sample (n<30) |
-| challenger | Non-starred [0.04, 0.11) | 42 | 20-21 (1, 0) | +5.57 | 0.136 [-0.336, 0.607] | -0.0073 [-0.0164, 0.0018] (n=15) |  |
-| challenger | ★ [0.11, 0.16) | 14 | 5-9 (0, 0) | -2.32 | -0.166 [-0.879, 0.547] | -0.0128 [-0.0404, 0.0148] (n=3) | small sample (n<30) |
-| challenger | ★★ [0.16+) | 7 | 5-2 (0, 0) | +8.34 | 1.191 [-0.342, 2.725] | 0.0112 [-0.0009, 0.0234] (n=3) | small sample (n<30) |
+| champion | Non-starred [0.04, 0.11) | 50 | 25-24 (1, 0) | +4.76 | 0.097 [-0.291, 0.485] | -0.0065 [-0.0199, 0.0070] (n=18) |  |
+| champion | ★ [0.11, 0.16) | 15 | 7-8 (0, 0) | +1.85 | 0.123 [-0.667, 0.914] | -0.0068 [-0.0295, 0.0158] (n=5) | small sample (n<30) |
+| champion | ★★ [0.16+) | 13 | 7-6 (0, 0) | +5.88 | 0.452 [-0.488, 1.393] | 0.0285 [-0.0164, 0.0735] (n=7) | small sample (n<30) |
+| challenger | Non-starred [0.04, 0.11) | 52 | 25-26 (1, 0) | +6.48 | 0.127 [-0.275, 0.529] | -0.0039 [-0.0199, 0.0122] (n=23) |  |
+| challenger | ★ [0.11, 0.16) | 16 | 6-10 (0, 0) | +0.31 | 0.019 [-0.788, 0.826] | -0.0029 [-0.0239, 0.0180] (n=5) | small sample (n<30) |
+| challenger | ★★ [0.16+) | 11 | 6-5 (0, 0) | +6.31 | 0.574 [-0.525, 1.673] | 0.0285 [-0.0164, 0.0735] (n=7) | small sample (n<30) |
 
 ## Value calls (★ and ★★), wins over expected, and toss-ups (DESCRIPTIVE ONLY)
 
@@ -72,17 +72,17 @@ Descriptive only (Amendments 6, 7 and 8). Nothing here changes the paper-bet rul
 
 | Official paper bets | Logged | W-L (push, pending) | n (graded, no push) | Won | Vegas expected | Model expected | WOE | WOE per bet | Model expected per bet |
 |---|---:|---|---:|---:|---:|---:|---:|---:|---:|
-| All paper bets (4-point rule) | 66 | 32-33 (1, 0) | 65 | 32 | 28.903 | 6.603 | +3.097 | +0.0477 | +0.1016 |
-| Non-starred [0.04, 0.11) | 45 | 20-24 (1, 0) | 44 | 20 | 20.179 | 3.231 | -0.179 | -0.0041 | +0.0734 |
-| Value calls (★ + ★★) | 21 | 12-9 (0, 0) | 21 | 12 | 8.723 | 3.372 | +3.277 | +0.1560 | +0.1606 |
-| ★ [0.11, 0.16) | 12 | 6-6 (0, 0) | 12 | 6 | 5.514 | 1.571 | +0.486 | +0.0405 | +0.1309 |
-| ★★ [0.16+) | 9 | 6-3 (0, 0) | 9 | 6 | 3.209 | 1.801 | +2.791 | +0.3101 | +0.2001 |
+| All paper bets (4-point rule) | 78 | 39-38 (1, 0) | 77 | 39 | 33.417 | 8.077 | +5.583 | +0.0725 | +0.1049 |
+| Non-starred [0.04, 0.11) | 50 | 25-24 (1, 0) | 49 | 25 | 22.470 | 3.588 | +2.530 | +0.0516 | +0.0732 |
+| Value calls (★ + ★★) | 28 | 14-14 (0, 0) | 28 | 14 | 10.948 | 4.489 | +3.052 | +0.1090 | +0.1603 |
+| ★ [0.11, 0.16) | 15 | 7-8 (0, 0) | 15 | 7 | 6.411 | 1.932 | +0.589 | +0.0393 | +0.1288 |
+| ★★ [0.16+) | 13 | 7-6 (0, 0) | 13 | 7 | 4.537 | 2.557 | +2.463 | +0.1895 | +0.1967 |
 
 | Champion picks | Logged | Accuracy [95% CI] |
 |---|---:|---|
-| Confident (favorite > 0.55) | 80 | 51/79 = 0.646 [0.536, 0.742] |
-| Toss-up (favorite <= 0.55) | 23 | 12/23 = 0.522 [0.330, 0.708] |
-| All picks | 103 | 63/102 = 0.618 [0.521, 0.706] |
+| Confident (favorite > 0.55) | 93 | 61/92 = 0.663 [0.562, 0.751] |
+| Toss-up (favorite <= 0.55) | 26 | 12/26 = 0.462 [0.288, 0.645] |
+| All picks | 119 | 73/118 = 0.619 [0.529, 0.701] |
 
 ## Weekly
 
@@ -104,6 +104,8 @@ Descriptive only (Amendments 6, 7 and 8). Nothing here changes the paper-bet rul
 | 10 | challenger | 14 | 0.571 | 0.6200 | 0.2177 | 0.286 | 0.643 | 5 | -3.77 | -0.0073 (4) |
 | 11 | champion | 13 | 0.769 | 0.5158 | 0.1710 | 0.923 | 0.692 | 8 | -0.23 | 0.0062 (8) |
 | 11 | challenger | 13 | 0.769 | 0.5375 | 0.1789 | 0.923 | 0.692 | 9 | -2.85 | -0.0011 (9) |
+| 12 | champion | 16 | 0.625 | 0.5657 | 0.1920 | 0.500 | 0.688 | 12 | +5.51 | 0.0070 (10) |
+| 12 | challenger | 16 | 0.625 | 0.5715 | 0.1935 | 0.500 | 0.688 | 16 | +1.51 | 0.0150 (14) |
 
 ## Midseason checkpoint (weeks 4-9)
 
@@ -130,6 +132,6 @@ Mean per-game log loss: champion 0.65786, challenger 0.65046; mean difference (c
 
 Rule (pre-registered): "evidence of an edge" ONLY if the official mean bet CLV > 0 with a one-sided t-test p < 0.05; the units ROI 95% CI is reported alongside. ROI alone never counts as evidence.
 
-Official bets with measured CLV: n = 20; mean CLV = -0.0011 [-0.0103, 0.0082]; one-sided p = 0.5934. Units ROI = 0.107 [-0.233, 0.448].
+Official bets with measured CLV: n = 30; mean CLV = 0.0016 [-0.0112, 0.0145]; one-sided p = 0.3984. Units ROI = 0.162 [-0.153, 0.477].
 
 **No evidence of an edge** under the rule (as of the games graded so far).
