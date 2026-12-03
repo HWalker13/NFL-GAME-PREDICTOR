@@ -32,3 +32,9 @@ data/phase9_scratch/
 # Phase 10: live-script scratch output (dry runs, tests). The official record
 # is data/live/ (tracked) -- written only with --live, by the owner.
 data/live_scratch/
+
+# Secrets / local deploy config -- never commit.
+.env*
+.vercel/
+*.pem
+*.key
