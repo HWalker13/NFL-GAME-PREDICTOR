@@ -277,6 +277,15 @@ class TestSnapshotAge(unittest.TestCase):
         with self.assertRaisesRegex(C.GuardError, "h old"):   # Monday refresh, Wednesday predict
             C.check_snapshot_age(snap, pd.Timestamp("2026-10-02 12:00:00"))
 
+    def test_future_snapshot_refused_beyond_clock_skew(self):
+        snap = Path("schedules_2026_20260930T120000Z.parquet")
+        self.assertEqual(C.MAX_SNAPSHOT_CLOCK_SKEW_MINUTES, 5.0)
+        self.assertAlmostEqual(C.check_snapshot_age(snap, pd.Timestamp("2026-09-30 11:55:00")), -5 / 60)
+        self.assertAlmostEqual(C.check_snapshot_age(snap, pd.Timestamp("2026-09-30 11:59:00")), -1 / 60)
+        for now in ("2026-09-30 11:54:59", "2026-09-30 09:00:00", "2026-09-23 12:00:00"):
+            with self.assertRaisesRegex(C.GuardError, "in the future"):
+                C.check_snapshot_age(snap, pd.Timestamp(now))
+
 
 class TestPbpComplete(unittest.TestCase):
     now = pd.Timestamp("2026-09-30 18:00")

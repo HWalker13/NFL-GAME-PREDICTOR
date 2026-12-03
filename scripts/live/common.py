@@ -52,6 +52,9 @@ APPROVED_MARKER = "**Status:** APPROVED"
 # --live refuses a prediction snapshot older than this at run time (D3): the
 # relative freshness check alone would accept a Monday refresh on Wednesday.
 MAX_LIVE_SNAPSHOT_AGE_HOURS = 6.0
+# ...and refuses one timestamped further in the future than this (clock skew
+# between the pulling machine and this one); beyond it the name is wrong.
+MAX_SNAPSHOT_CLOCK_SKEW_MINUTES = 5.0
 
 EDGE_THRESHOLD = 0.04
 # Edges are compared after rounding to 10 dp, so an edge that is exactly 0.04
@@ -252,8 +255,12 @@ def check_freshness(season: int, raw_dir: Path = RAW_DIR, snap_dir: Path = SNAPS
 def check_snapshot_age(snap: Path, now: pd.Timestamp,
                        max_hours: float = MAX_LIVE_SNAPSHOT_AGE_HOURS) -> float:
     """Refuse if the snapshot was pulled more than ``max_hours`` before ``now``
-    (naive UTC). Returns the age in hours."""
+    (naive UTC), or is timestamped more than MAX_SNAPSHOT_CLOCK_SKEW_MINUTES
+    after it. Returns the age in hours."""
     age = (now - snapshot_time(snap)).total_seconds() / 3600.0
+    if age < -MAX_SNAPSHOT_CLOCK_SKEW_MINUTES / 60.0:
+        raise GuardError(f"snapshot {Path(snap).name} is timestamped {-age * 60:.0f} min in the future "
+                         f"(> {MAX_SNAPSHOT_CLOCK_SKEW_MINUTES:g} min clock skew) -- check the clock and the snapshot")
     if age > max_hours:
         raise GuardError(f"snapshot {Path(snap).name} is {age:.1f} h old (> {max_hours:g} h) -- "
                          "refresh immediately before predicting")
