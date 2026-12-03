@@ -128,22 +128,45 @@ def prereg_approved(path: Path = PREREG) -> bool:
 # --------------------------------------------------------------------------- #
 def write_once_readonly(write_fn, path: Path) -> str:
     """Create ``path`` via ``write_fn(tmp_path)``; refuse if it exists; make it
-    read-only. Published with ``os.link`` (atomic, fails if the name exists),
-    so even a race cannot overwrite. Returns the sha256."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if path.exists():
-        raise GuardError(f"{path} already exists -- official predictions are never overwritten")
-    tmp = path.with_name(f".{path.name}.tmp")
-    tmp.unlink(missing_ok=True)
-    write_fn(tmp)
+    read-only. Returns the sha256. One-file case of ``publish_once``."""
+    return publish_once([(write_fn, Path(path))])[0]
+
+
+def publish_once(items: list[tuple]) -> list[str]:
+    """All-or-nothing, write-once publish of ``[(write_fn, path), ...]``.
+
+    Refuses before writing anything if any path exists. Writes every file to a
+    temp file beside it, then publishes each with ``os.link`` (atomic, fails if
+    the name exists, so even a race cannot overwrite). On any failure, removes
+    the files this call already published and all temp files, so a failed run
+    leaves nothing behind and can simply be re-run. Returns the sha256s."""
+    paths = [Path(p) for _, p in items]
+    for p in paths:
+        if p.exists():
+            raise GuardError(f"{p} already exists -- official predictions are never overwritten")
+    tmps = [p.with_name(f".{p.name}.tmp") for p in paths]
+    published = []
     try:
-        os.link(tmp, path)
-    except FileExistsError as exc:
-        raise GuardError(f"{path} already exists -- official predictions are never overwritten") from exc
+        for (write_fn, _), p, tmp in zip(items, paths, tmps):
+            p.parent.mkdir(parents=True, exist_ok=True)
+            tmp.unlink(missing_ok=True)
+            write_fn(tmp)
+        for p, tmp in zip(paths, tmps):
+            try:
+                os.link(tmp, p)
+            except FileExistsError as exc:
+                raise GuardError(f"{p} already exists -- official predictions are never overwritten") from exc
+            published.append(p)
+        for p in paths:
+            p.chmod(stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)
+    except BaseException:
+        for p in published:   # only files this call created
+            p.unlink(missing_ok=True)
+        raise
     finally:
-        tmp.unlink(missing_ok=True)
-    path.chmod(stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)
-    return sha256_file(path)
+        for tmp in tmps:
+            tmp.unlink(missing_ok=True)
+    return [sha256_file(p) for p in paths]
 
 
 # --------------------------------------------------------------------------- #
