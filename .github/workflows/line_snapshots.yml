@@ -51,14 +51,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09  # v5
         with:
           fetch-depth: 0    # full history, so the pre-push rebase works
           # Don't leave the write token in .git/config for the install/gate steps,
           # which run third-party code. Only the push step below gets it.
           persist-credentials: false
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6
         with:
           python-version: "3.11.13"    # matches venv (see requirements.txt)
           cache: pip
@@ -100,7 +100,7 @@ jobs:
       # snapshot is not lost: download it from the run's Artifacts.
       - name: Keep snapshot if the push failed
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
         with:
           name: line-snapshot-${{ github.run_id }}
           path: |
