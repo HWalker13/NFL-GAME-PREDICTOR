@@ -54,6 +54,9 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0    # full history, so the pre-push rebase works
+          # Don't leave the write token in .git/config for the install/gate steps,
+          # which run third-party code. Only the push step below gets it.
+          persist-credentials: false
 
       - uses: actions/setup-python@v6
         with:
@@ -69,6 +72,8 @@ jobs:
 
       - name: Commit and push snapshot only
         if: steps.gate.outputs.fire == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}    # this step only; used by the push, not the guard
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -87,8 +92,9 @@ jobs:
           git diff --cached --stat
           git commit -m "Phase 10: automated line snapshot $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           # The owner may have pushed since checkout; replay on top of it.
+          # The repo is public, so this fetch needs no token.
           git pull --rebase origin "${GITHUB_REF_NAME}"
-          git push origin "HEAD:${GITHUB_REF_NAME}"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:${GITHUB_REF_NAME}"
 
       # If the push fails (e.g. a rebase conflict in pull_metadata.json), the
       # snapshot is not lost: download it from the run's Artifacts.
