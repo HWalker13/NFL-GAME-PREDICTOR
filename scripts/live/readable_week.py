@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -37,6 +38,9 @@ PACIFIC = ZoneInfo("America/Los_Angeles")
 OFFICIAL_MODEL_LABEL = "champion"
 # Graded columns must agree with the predictions they grade (same logged row).
 MATCH_COLS = ["p_home", "pick", "implied_p_home", "paper_bet", "bet_price", "snapshot_file", "predicted_at_utc"]
+# Team names go into the public Markdown as-is: allow only abbreviations, as the
+# site schema does (site/src/lib/schema.ts).
+TEAM_RE = re.compile(r"^[A-Z]{2,3}$")
 
 LEGEND = """## How to read this page
 
@@ -180,6 +184,7 @@ def load_inputs(pred_path: Path, graded_path: Path, run_json_path: Path | None) 
         if want and C.sha256_file(pred_path) != want:
             raise C.GuardError(f"{pred_path.name} sha256 does not match {run_json_path.name}")
     pred = pd.read_csv(pred_path)
+    check_team_names(pred)
     if not graded_path.exists():
         return pred, False
     graded = pd.read_csv(graded_path)
@@ -194,6 +199,15 @@ def load_inputs(pred_path: Path, graded_path: Path, run_json_path: Path | None) 
             raise C.GuardError(f"{graded_path.name} does not grade the logged predictions ({col} differs)")
     extra = [c for c in graded.columns if c not in pred.columns]
     return pred.merge(graded[key + extra], on=key, how="left"), True
+
+
+def check_team_names(df: pd.DataFrame) -> None:
+    """Refuse (GuardError) if any home_team/away_team is not a 2-3 letter
+    upper-case abbreviation, naming the bad values; never drop them silently."""
+    bad = sorted({repr(t) for col in ("home_team", "away_team") for t in df[col]
+                  if not (isinstance(t, str) and TEAM_RE.fullmatch(t))})
+    if bad:
+        raise C.GuardError(f"invalid team name(s) {', '.join(bad)}: expected ^[A-Z]{{2,3}}$")
 
 
 # --------------------------------------------------------------------------- #
