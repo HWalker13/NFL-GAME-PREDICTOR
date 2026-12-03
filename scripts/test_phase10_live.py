@@ -98,6 +98,71 @@ class TestWriteOnce(unittest.TestCase):
             C.write_once_readonly(lambda t: called.append(1), p)
         self.assertEqual(called, [])
 
+    # publish_once: predict_week's CSV + features + run.json, all or nothing.
+    def _three(self):
+        d = _tmpdir(self) / "2026" / "predictions"
+        return [d / "week_04_predictions.csv", d / "week_04_features.parquet", d / "week_04_run.json"]
+
+    def test_publish_all_three(self):
+        paths = self._three()
+        shas = C.publish_once([(lambda t, i=i: t.write_text(f"file {i}\n"), p) for i, p in enumerate(paths)])
+        self.assertEqual(sorted(x.name for x in paths[0].parent.iterdir()), sorted(p.name for p in paths))
+        for p, sha in zip(paths, shas):
+            self.assertEqual(stat.S_IMODE(p.stat().st_mode), 0o444)
+            self.assertEqual(sha, C.sha256_file(p))
+
+    def test_writer_failure_between_files_leaves_nothing(self):
+        paths = self._three()
+
+        def boom(t):
+            t.write_text("partial")
+            raise OSError("disk full")
+        with self.assertRaisesRegex(OSError, "disk full"):
+            C.publish_once([(lambda t: t.write_text("csv"), paths[0]), (boom, paths[1]),
+                            (lambda t: t.write_text("{}"), paths[2])])
+        self.assertEqual(list(paths[0].parent.iterdir()), [], "partial output or temp file left behind")
+        # ...so a re-run is not blocked.
+        C.publish_once([(lambda t: t.write_text("ok"), p) for p in paths])
+
+    def test_publish_failure_after_first_file_rolls_back(self):
+        paths = self._three()
+        real_link, calls = os.link, []
+
+        def flaky_link(src, dst):
+            calls.append(dst)
+            if len(calls) == 2:
+                raise OSError("link failed")
+            real_link(src, dst)
+        with unittest.mock.patch.object(C.os, "link", flaky_link):
+            with self.assertRaisesRegex(OSError, "link failed"):
+                C.publish_once([(lambda t: t.write_text("x"), p) for p in paths])
+        self.assertEqual(list(paths[0].parent.iterdir()), [], "published file not rolled back")
+
+    def test_race_keeps_the_other_file_and_rolls_back_ours(self):
+        paths = self._three()
+        real_link, calls = os.link, []
+
+        def racing_link(src, dst):   # another run creates the run.json just before we link it
+            calls.append(dst)
+            if len(calls) == 3:
+                Path(dst).write_text("theirs")
+            real_link(src, dst)
+        with unittest.mock.patch.object(C.os, "link", racing_link):
+            with self.assertRaisesRegex(C.GuardError, "already exists"):
+                C.publish_once([(lambda t: t.write_text("ours"), p) for p in paths])
+        self.assertEqual([x.name for x in paths[0].parent.iterdir()], [paths[2].name])
+        self.assertEqual(paths[2].read_text(), "theirs")
+
+    def test_any_existing_target_refused_before_any_write(self):
+        paths = self._three()
+        paths[2].parent.mkdir(parents=True)
+        paths[2].write_text("keep")
+        called = []
+        with self.assertRaisesRegex(C.GuardError, "already exists"):
+            C.publish_once([(lambda t: called.append(t), p) for p in paths])
+        self.assertEqual(called, [])
+        self.assertEqual([x.name for x in paths[0].parent.iterdir()], [paths[2].name])
+
     def test_graded_file_is_regenerable(self):
         p = _tmpdir(self) / "week_04_graded.csv"
         G.write_graded(pd.DataFrame({"a": [1]}), p)
@@ -211,6 +276,15 @@ class TestSnapshotAge(unittest.TestCase):
             C.check_snapshot_age(snap, pd.Timestamp("2026-09-30 18:00:01"))
         with self.assertRaisesRegex(C.GuardError, "h old"):   # Monday refresh, Wednesday predict
             C.check_snapshot_age(snap, pd.Timestamp("2026-10-02 12:00:00"))
+
+    def test_future_snapshot_refused_beyond_clock_skew(self):
+        snap = Path("schedules_2026_20260930T120000Z.parquet")
+        self.assertEqual(C.MAX_SNAPSHOT_CLOCK_SKEW_MINUTES, 5.0)
+        self.assertAlmostEqual(C.check_snapshot_age(snap, pd.Timestamp("2026-09-30 11:55:00")), -5 / 60)
+        self.assertAlmostEqual(C.check_snapshot_age(snap, pd.Timestamp("2026-09-30 11:59:00")), -1 / 60)
+        for now in ("2026-09-30 11:54:59", "2026-09-30 09:00:00", "2026-09-23 12:00:00"):
+            with self.assertRaisesRegex(C.GuardError, "in the future"):
+                C.check_snapshot_age(snap, pd.Timestamp(now))
 
 
 class TestPbpComplete(unittest.TestCase):
@@ -330,6 +404,29 @@ class TestBetRule(unittest.TestCase):
             b = C.paper_bet(0.9, h, a)
             self.assertEqual((b["paper_bet"], b["no_bet_reason"], b["stake"]), ("none", "missing_line", 0.0))
             self.assertTrue(np.isnan(b["implied_p_home"]))
+
+    def test_invalid_moneylines_rejected(self):
+        for bad in (0, 50, -99, 99.9, np.inf, -np.inf):
+            with self.assertRaisesRegex(ValueError, "invalid moneyline"):
+                C.paper_bet(0.6, bad, -110)
+            with self.assertRaisesRegex(ValueError, "invalid moneyline"):
+                C.paper_bet(0.6, -110, bad)
+            with self.assertRaisesRegex(ValueError, "invalid moneyline"):
+                C.profit_per_unit(bad)
+        with self.assertRaisesRegex(ValueError, "invalid moneyline"):   # even with the other line missing
+            C.paper_bet(0.6, np.nan, 0)
+        with self.assertRaisesRegex(ValueError, "invalid moneyline"):   # a placed bet needs a price
+            C.profit_per_unit(np.nan)
+        with self.assertRaisesRegex(ValueError, "invalid moneyline"):   # vectorised: one bad value is enough
+            C.profit_per_unit([150, -110, 0])
+
+    def test_valid_moneylines_accepted(self):
+        self.assertEqual(C.paper_bet(0.7, -110, 150)["paper_bet"], "home")   # implied 0.567
+        for ml in (-110, 150, 100, -100):
+            C.paper_bet(0.5, ml, ml)
+        np.testing.assert_allclose(C.profit_per_unit([-110, 150, 100]), [100 / 110, 1.5, 1.0])
+        # NaN is still a missing line -> no bet (pre-registered rule), not an error.
+        self.assertEqual(C.paper_bet(0.6, np.nan, 150)["no_bet_reason"], "missing_line")
 
     def test_settlement(self):
         self.assertEqual(C.bet_units("home", 150, 24, 17), ("win", 1.5))

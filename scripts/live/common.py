@@ -52,6 +52,9 @@ APPROVED_MARKER = "**Status:** APPROVED"
 # --live refuses a prediction snapshot older than this at run time (D3): the
 # relative freshness check alone would accept a Monday refresh on Wednesday.
 MAX_LIVE_SNAPSHOT_AGE_HOURS = 6.0
+# ...and refuses one timestamped further in the future than this (clock skew
+# between the pulling machine and this one); beyond it the name is wrong.
+MAX_SNAPSHOT_CLOCK_SKEW_MINUTES = 5.0
 
 EDGE_THRESHOLD = 0.04
 # Edges are compared after rounding to 10 dp, so an edge that is exactly 0.04
@@ -128,22 +131,45 @@ def prereg_approved(path: Path = PREREG) -> bool:
 # --------------------------------------------------------------------------- #
 def write_once_readonly(write_fn, path: Path) -> str:
     """Create ``path`` via ``write_fn(tmp_path)``; refuse if it exists; make it
-    read-only. Published with ``os.link`` (atomic, fails if the name exists),
-    so even a race cannot overwrite. Returns the sha256."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    if path.exists():
-        raise GuardError(f"{path} already exists -- official predictions are never overwritten")
-    tmp = path.with_name(f".{path.name}.tmp")
-    tmp.unlink(missing_ok=True)
-    write_fn(tmp)
+    read-only. Returns the sha256. One-file case of ``publish_once``."""
+    return publish_once([(write_fn, Path(path))])[0]
+
+
+def publish_once(items: list[tuple]) -> list[str]:
+    """All-or-nothing, write-once publish of ``[(write_fn, path), ...]``.
+
+    Refuses before writing anything if any path exists. Writes every file to a
+    temp file beside it, then publishes each with ``os.link`` (atomic, fails if
+    the name exists, so even a race cannot overwrite). On any failure, removes
+    the files this call already published and all temp files, so a failed run
+    leaves nothing behind and can simply be re-run. Returns the sha256s."""
+    paths = [Path(p) for _, p in items]
+    for p in paths:
+        if p.exists():
+            raise GuardError(f"{p} already exists -- official predictions are never overwritten")
+    tmps = [p.with_name(f".{p.name}.tmp") for p in paths]
+    published = []
     try:
-        os.link(tmp, path)
-    except FileExistsError as exc:
-        raise GuardError(f"{path} already exists -- official predictions are never overwritten") from exc
+        for (write_fn, _), p, tmp in zip(items, paths, tmps):
+            p.parent.mkdir(parents=True, exist_ok=True)
+            tmp.unlink(missing_ok=True)
+            write_fn(tmp)
+        for p, tmp in zip(paths, tmps):
+            try:
+                os.link(tmp, p)
+            except FileExistsError as exc:
+                raise GuardError(f"{p} already exists -- official predictions are never overwritten") from exc
+            published.append(p)
+        for p in paths:
+            p.chmod(stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)
+    except BaseException:
+        for p in published:   # only files this call created
+            p.unlink(missing_ok=True)
+        raise
     finally:
-        tmp.unlink(missing_ok=True)
-    path.chmod(stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)
-    return sha256_file(path)
+        for tmp in tmps:
+            tmp.unlink(missing_ok=True)
+    return [sha256_file(p) for p in paths]
 
 
 # --------------------------------------------------------------------------- #
@@ -229,8 +255,12 @@ def check_freshness(season: int, raw_dir: Path = RAW_DIR, snap_dir: Path = SNAPS
 def check_snapshot_age(snap: Path, now: pd.Timestamp,
                        max_hours: float = MAX_LIVE_SNAPSHOT_AGE_HOURS) -> float:
     """Refuse if the snapshot was pulled more than ``max_hours`` before ``now``
-    (naive UTC). Returns the age in hours."""
+    (naive UTC), or is timestamped more than MAX_SNAPSHOT_CLOCK_SKEW_MINUTES
+    after it. Returns the age in hours."""
     age = (now - snapshot_time(snap)).total_seconds() / 3600.0
+    if age < -MAX_SNAPSHOT_CLOCK_SKEW_MINUTES / 60.0:
+        raise GuardError(f"snapshot {Path(snap).name} is timestamped {-age * 60:.0f} min in the future "
+                         f"(> {MAX_SNAPSHOT_CLOCK_SKEW_MINUTES:g} min clock skew) -- check the clock and the snapshot")
     if age > max_hours:
         raise GuardError(f"snapshot {Path(snap).name} is {age:.1f} h old (> {max_hours:g} h) -- "
                          "refresh immediately before predicting")
@@ -282,6 +312,18 @@ def check_features_py(recorded_sha: str, path: Path = FEATURES_PY) -> None:
 # --------------------------------------------------------------------------- #
 # Lines + bet rule
 # --------------------------------------------------------------------------- #
+def check_moneylines(ml, allow_nan: bool = True) -> None:
+    """Raise ValueError unless every value is a valid American moneyline:
+    finite with |ml| >= 100 (|ml| < 100 does not exist and 0 would mean an
+    infinite payout). NaN is a missing line, allowed only if ``allow_nan``."""
+    v = np.atleast_1d(np.asarray(ml, dtype=float))
+    bad = v[~np.isnan(v) & (~np.isfinite(v) | (np.abs(v) < 100))]
+    if not allow_nan and np.isnan(v).any():
+        bad = np.append(bad, np.nan)
+    if bad.size:
+        raise ValueError(f"invalid moneyline(s) {bad.tolist()}: must be finite with |ml| >= 100")
+
+
 def american_to_prob(ml) -> np.ndarray:
     ml = np.asarray(ml, dtype=float)
     with np.errstate(divide="ignore", invalid="ignore"):   # np.where evaluates both branches
@@ -297,6 +339,7 @@ def vig_free_home(home_ml, away_ml) -> np.ndarray:
 
 def profit_per_unit(price) -> np.ndarray:
     """Profit on a 1-unit winning bet at American odds (stake returned on top)."""
+    check_moneylines(price, allow_nan=False)   # a placed bet always has a price
     price = np.asarray(price, dtype=float)
     return np.where(price > 0, price / 100.0, 100.0 / np.abs(price))
 
@@ -314,8 +357,9 @@ def paper_bet(p_home: float, home_ml: float, away_ml: float,
     Bet 1 unit on the team whose model probability exceeds its vig-free
     implied probability by >= ``threshold``, at that team's moneyline (vig
     included). The two edges sum to zero, so at most one side qualifies.
-    Missing line -> no bet.
+    Missing line (NaN) -> no bet. Any other invalid line raises ValueError.
     """
+    check_moneylines([home_ml, away_ml])
     if pd.isna(home_ml) or pd.isna(away_ml):
         return {"implied_p_home": np.nan, "edge_home": np.nan, "edge_away": np.nan,
                 "paper_bet": "none", "no_bet_reason": "missing_line",

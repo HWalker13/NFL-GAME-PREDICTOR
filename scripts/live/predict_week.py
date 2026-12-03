@@ -30,6 +30,7 @@ or, with --live, data/live/<season>/predictions/:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sys
 
@@ -178,11 +179,17 @@ def main(argv=None) -> int:
         "official_bets": int(((pred["model"] == C.OFFICIAL_MODEL) & (pred["paper_bet"] != "none")).sum()),
         "hypothetical_bets": int(((pred["model"] != C.OFFICIAL_MODEL) & (pred["paper_bet"] != "none")).sum()),
     }
+    # All three files are published together or not at all, so a failure can
+    # never leave a CSV without its run.json (which would block a re-run).
+    csv_bytes = pred.to_csv(index=False, float_format="%.10g").encode()
+    record["predictions_sha256"] = hashlib.sha256(csv_bytes).hexdigest()
     try:
-        sha_csv = C.write_once_readonly(lambda t: pred.to_csv(t, index=False, float_format="%.10g"), out_csv)
-        record["predictions_sha256"] = sha_csv
-        C.write_once_readonly(lambda t: pd.concat(feats, ignore_index=True).to_parquet(t, index=False), out_feat)
-        C.write_once_readonly(lambda t: t.write_text(json.dumps(record, indent=2, default=str)), out_run)
+        sha_csv, _, _ = C.publish_once([
+            (lambda t: t.write_bytes(csv_bytes), out_csv),
+            (lambda t: pd.concat(feats, ignore_index=True).to_parquet(t, index=False), out_feat),
+            (lambda t: t.write_text(json.dumps(record, indent=2, default=str)), out_run),
+        ])
+        assert sha_csv == record["predictions_sha256"]
     except C.GuardError as exc:
         print(f"REFUSING: {exc}")
         return 2

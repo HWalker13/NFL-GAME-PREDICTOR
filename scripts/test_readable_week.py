@@ -75,6 +75,36 @@ def _graded(pred: pd.DataFrame, scores: dict) -> pd.DataFrame:
     return g
 
 
+class TestTeamNames(unittest.TestCase):
+    """Team strings reach the public Markdown unescaped: abbreviations only."""
+
+    def _load(self, home="IND", away="HOU"):
+        df = _week()
+        df.loc[0, ["home_team", "away_team"]] = [home, away]
+        pred = _tmpdir(self) / "week_03_predictions.csv"
+        df.to_csv(pred, index=False)
+        return R.load_inputs(pred, pred.with_name("missing.csv"), None)
+
+    def test_valid_names_load(self):
+        for home, away in (("IND", "HOU"), ("LA", "KC")):
+            df, _ = self._load(home, away)
+            self.assertEqual(df.loc[0, "home_team"], home)
+
+    def test_invalid_names_refused_loudly(self):
+        for bad in ("ind", "INDY", "I", "K C", "KC|x", "[KC](http://e.x)", "<b>KC</b>", "KC\n## x", ""):
+            for side in ("home", "away"):
+                with self.subTest(bad=bad, side=side):
+                    with self.assertRaisesRegex(C.GuardError, "invalid team name") as cm:
+                        self._load(**{side: bad})
+                    self.assertIn(repr(bad) if bad else "nan", str(cm.exception))
+
+    def test_main_refuses_with_nonzero_exit(self):
+        with mock.patch.object(R, "load_inputs", side_effect=C.GuardError("invalid team name(s) 'x'")), \
+                mock.patch.object(R, "write_page") as wp:
+            self.assertEqual(R.main(["--season", "2026", "--week", "3"]), 1)
+        wp.assert_not_called()
+
+
 class TestSpreadConvention(unittest.TestCase):
     """nflverse: positive spread_line = HOME favored; negative = AWAY favored."""
 
