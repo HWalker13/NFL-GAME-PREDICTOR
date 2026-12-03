@@ -282,6 +282,18 @@ def check_features_py(recorded_sha: str, path: Path = FEATURES_PY) -> None:
 # --------------------------------------------------------------------------- #
 # Lines + bet rule
 # --------------------------------------------------------------------------- #
+def check_moneylines(ml, allow_nan: bool = True) -> None:
+    """Raise ValueError unless every value is a valid American moneyline:
+    finite with |ml| >= 100 (|ml| < 100 does not exist and 0 would mean an
+    infinite payout). NaN is a missing line, allowed only if ``allow_nan``."""
+    v = np.atleast_1d(np.asarray(ml, dtype=float))
+    bad = v[~np.isnan(v) & (~np.isfinite(v) | (np.abs(v) < 100))]
+    if not allow_nan and np.isnan(v).any():
+        bad = np.append(bad, np.nan)
+    if bad.size:
+        raise ValueError(f"invalid moneyline(s) {bad.tolist()}: must be finite with |ml| >= 100")
+
+
 def american_to_prob(ml) -> np.ndarray:
     ml = np.asarray(ml, dtype=float)
     with np.errstate(divide="ignore", invalid="ignore"):   # np.where evaluates both branches
@@ -297,6 +309,7 @@ def vig_free_home(home_ml, away_ml) -> np.ndarray:
 
 def profit_per_unit(price) -> np.ndarray:
     """Profit on a 1-unit winning bet at American odds (stake returned on top)."""
+    check_moneylines(price, allow_nan=False)   # a placed bet always has a price
     price = np.asarray(price, dtype=float)
     return np.where(price > 0, price / 100.0, 100.0 / np.abs(price))
 
@@ -314,8 +327,9 @@ def paper_bet(p_home: float, home_ml: float, away_ml: float,
     Bet 1 unit on the team whose model probability exceeds its vig-free
     implied probability by >= ``threshold``, at that team's moneyline (vig
     included). The two edges sum to zero, so at most one side qualifies.
-    Missing line -> no bet.
+    Missing line (NaN) -> no bet. Any other invalid line raises ValueError.
     """
+    check_moneylines([home_ml, away_ml])
     if pd.isna(home_ml) or pd.isna(away_ml):
         return {"implied_p_home": np.nan, "edge_home": np.nan, "edge_away": np.nan,
                 "paper_bet": "none", "no_bet_reason": "missing_line",

@@ -331,6 +331,29 @@ class TestBetRule(unittest.TestCase):
             self.assertEqual((b["paper_bet"], b["no_bet_reason"], b["stake"]), ("none", "missing_line", 0.0))
             self.assertTrue(np.isnan(b["implied_p_home"]))
 
+    def test_invalid_moneylines_rejected(self):
+        for bad in (0, 50, -99, 99.9, np.inf, -np.inf):
+            with self.assertRaisesRegex(ValueError, "invalid moneyline"):
+                C.paper_bet(0.6, bad, -110)
+            with self.assertRaisesRegex(ValueError, "invalid moneyline"):
+                C.paper_bet(0.6, -110, bad)
+            with self.assertRaisesRegex(ValueError, "invalid moneyline"):
+                C.profit_per_unit(bad)
+        with self.assertRaisesRegex(ValueError, "invalid moneyline"):   # even with the other line missing
+            C.paper_bet(0.6, np.nan, 0)
+        with self.assertRaisesRegex(ValueError, "invalid moneyline"):   # a placed bet needs a price
+            C.profit_per_unit(np.nan)
+        with self.assertRaisesRegex(ValueError, "invalid moneyline"):   # vectorised: one bad value is enough
+            C.profit_per_unit([150, -110, 0])
+
+    def test_valid_moneylines_accepted(self):
+        self.assertEqual(C.paper_bet(0.7, -110, 150)["paper_bet"], "home")   # implied 0.567
+        for ml in (-110, 150, 100, -100):
+            C.paper_bet(0.5, ml, ml)
+        np.testing.assert_allclose(C.profit_per_unit([-110, 150, 100]), [100 / 110, 1.5, 1.0])
+        # NaN is still a missing line -> no bet (pre-registered rule), not an error.
+        self.assertEqual(C.paper_bet(0.6, np.nan, 150)["no_bet_reason"], "missing_line")
+
     def test_settlement(self):
         self.assertEqual(C.bet_units("home", 150, 24, 17), ("win", 1.5))
         self.assertEqual(C.bet_units("away", -200, 17, 24), ("win", 0.5))
