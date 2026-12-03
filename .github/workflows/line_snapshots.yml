@@ -62,9 +62,11 @@ jobs:
         with:
           python-version: "3.11.13"    # matches venv (see requirements.txt)
           cache: pip
+          cache-dependency-path: requirements-ci.txt
 
+      # Hash-locked, CI-only set (requirements-ci.in says how to regenerate it).
       - name: Install requirements
-        run: pip install -r requirements.txt
+        run: pip install --require-hashes -r requirements-ci.txt
 
       - name: Gate, and refresh 2026 if it fires (pbp + schedule + snapshot)
         id: gate

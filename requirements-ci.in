@@ -1,0 +1,17 @@
+# CI-only dependencies for .github/workflows/line_snapshots.yml: just what
+# scripts/live/snapshot_gate.py and `python -m src.data_ingest --refresh-season`
+# import (traced through src/ and scripts/live/). Versions match requirements.txt.
+# requirements.txt stays the full local-dev environment.
+#
+# Regenerate the hash-locked requirements-ci.txt after editing this file
+# (Python 3.11, same as the workflow; pip-tools in any 3.11 venv):
+#   pip-compile --generate-hashes --strip-extras --output-file=requirements-ci.txt requirements-ci.in
+# CI installs it with: pip install --require-hashes -r requirements-ci.txt
+
+pandas==1.5.3
+numpy==1.26.4
+scikit-learn==1.9.0
+joblib==1.6.0
+nflreadpy==0.1.5
+polars==1.44.2
+fastparquet==2026.5.0    # pandas' parquet engine (read_parquet engine='auto'); never pyarrow
