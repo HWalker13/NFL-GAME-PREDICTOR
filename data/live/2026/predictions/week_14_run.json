@@ -1,0 +1,41 @@
+{
+  "season": 2026,
+  "week": 14,
+  "live": true,
+  "predicted_at_utc": "2026-12-11T01:02:06Z",
+  "snapshot_file": "schedules_2026_20261211T010204Z.parquet",
+  "snapshot_pulled_at_utc": "2026-12-11T01:02:04Z",
+  "snapshot_sha256": "a8cd08cfbd1a5d677e548dfae92a72436e95a6c34bb5f7adf899bbca10ca3eb8",
+  "snapshot_age_hours_at_run": 0.0,
+  "pbp_sha256": "1ec7faef256837a86d4e13a751490f4bc5d7f98c0f4f497e9a2a7afe3639a78c",
+  "models": {
+    "champion": {
+      "file": "models/live_2026_champion.joblib",
+      "sha256": "f813a2b0cb58d3202c547ca30c8dc90e242a84a8a9b74d5a82f43293571c1006",
+      "elo_home_adv": 44.72586959078301,
+      "calibrator": null
+    },
+    "challenger": {
+      "file": "models/live_2026_challenger_calibrated.joblib",
+      "sha256": "185d565f2c1202cb693a527766f875d259b2c118140933efe776621c13daad28",
+      "elo_home_adv": 44.72586959078301,
+      "calibrator": {
+        "slope": 0.8832113202052384,
+        "intercept": -0.039093543769617566,
+        "n_fit": 1355
+      }
+    }
+  },
+  "features_py_sha256": "6be77b8d3547da6b9b64586bb104e61633a83221d82e249a705ed003ef156de7",
+  "script_sha256": {
+    "predict_week.py": "8ea48b12d1f8edf1f1bba4ef98ed25f82ae282f5cfbb42e6c8f3cdb27ddafa6b",
+    "common.py": "0fb694e8bd2179c302ce3d524ec7909b4df86179ead1d3f0d1b2820d14d94030"
+  },
+  "n_games_predicted": 15,
+  "excluded_kicked_off": [],
+  "earlier_week_unplayed_not_due": [],
+  "no_bet_missing_line": [],
+  "official_bets": 8,
+  "hypothetical_bets": 9,
+  "predictions_sha256": "d5820371dea0afe26c843cc89fcd29f201ffb23fcb191f563da8c9c506804f66"
+}
