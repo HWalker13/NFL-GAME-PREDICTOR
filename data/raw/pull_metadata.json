@@ -2,16 +2,16 @@
   "pbp_2026.parquet": {
     "library": "nflreadpy",
     "library_version": "0.1.5",
-    "pulled_at_utc": "2026-12-20T18:33:17Z",
-    "rows": 36752,
-    "sha256": "5de7eadf5df9bceb580d19cabe9818e2ae973e0873bf6de2d35ca567ecae6cc4"
+    "pulled_at_utc": "2026-12-20T22:31:39Z",
+    "rows": 38133,
+    "sha256": "b52a1e69239577ec1db671fe4020b39e961cbe12ee1b191fcffd0f6b8073db5e"
   },
   "schedules_2026.parquet": {
     "library": "nflreadpy",
     "library_version": "0.1.5",
-    "pulled_at_utc": "2026-12-20T18:33:19Z",
+    "pulled_at_utc": "2026-12-20T22:31:42Z",
     "rows": 272,
-    "sha256": "569fb58736c0519b7d4ab50b73fd5dbf533d4686d8d02f193b3be4eec3e33a43"
+    "sha256": "02e2a9f5d55657539e2c3f610b5e028c46f1953a0ff063cac05e22e11220c609"
   },
   "snapshots/schedules_2026_20260908T182732Z.parquet": {
     "library": "nfl_data_py",
@@ -445,6 +445,14 @@
     "pulled_at_utc": "2026-12-20T18:33:19Z",
     "rows": 272,
     "sha256": "569fb58736c0519b7d4ab50b73fd5dbf533d4686d8d02f193b3be4eec3e33a43",
+    "snapshot_of": "schedules_2026.parquet"
+  },
+  "snapshots/schedules_2026_20261220T223142Z.parquet": {
+    "library": "nflreadpy",
+    "library_version": "0.1.5",
+    "pulled_at_utc": "2026-12-20T22:31:42Z",
+    "rows": 272,
+    "sha256": "02e2a9f5d55657539e2c3f610b5e028c46f1953a0ff063cac05e22e11220c609",
     "snapshot_of": "schedules_2026.parquet"
   }
 }
